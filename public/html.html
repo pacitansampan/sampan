@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Leaflet Map Default Location</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+  <style>
+    #map { height: 500px; }
+    .info { margin-top: 10px; font-family: Arial; }
+  </style>
+</head>
+<body>
+  <h3>Pilih Lokasi</h3>
+  <div id="map"></div>
+  <div class="info">
+    <p><b>Latitude:</b> <span id="lat"></span></p>
+    <p><b>Longitude:</b> <span id="lon"></span></p>
+    <p><b>Alamat:</b> <span id="address"></span></p>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+  <script>
+    var map = L.map('map').setView([0, 0], 13); // Default sementara
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    var marker = L.marker([0,0], {draggable: true}).addTo(map);
+
+    function updateLatLng(lat, lon) {
+      document.getElementById('lat').innerText = lat.toFixed(6);
+      document.getElementById('lon').innerText = lon.toFixed(6);
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('address').innerText = data.display_name || "Alamat tidak ditemukan";
+        });
+    }
+
+    // Drag marker event
+    marker.on('dragend', function() {
+      var pos = marker.getLatLng();
+      updateLatLng(pos.lat, pos.lng);
+    });
+
+    // Klik map pindahkan marker
+    map.on('click', function(e) {
+      marker.setLatLng(e.latlng);
+      updateLatLng(e.latlng.lat, e.latlng.lng);
+    });
+
+    // Search box
+    var geocoder = L.Control.geocoder({ defaultMarkGeocode: false })
+      .on('markgeocode', function(e) {
+        var center = e.geocode.center;
+        marker.setLatLng(center);
+        map.setView(center, 15);
+        updateLatLng(center.lat, center.lng);
+      })
+      .addTo(map);
+
+    // Render lokasi default user (browser geolocation)
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(position) {
+        var lat = position.coords.latitude;
+        var lon = position.coords.longitude;
+        marker.setLatLng([lat, lon]);
+        map.setView([lat, lon], 15);
+        updateLatLng(lat, lon);
+      }, function() {
+        alert("Tidak dapat mendeteksi lokasi. Menggunakan default.");
+        var lat = -7.25; // fallback
+        var lon = 112.75;
+        marker.setLatLng([lat, lon]);
+        map.setView([lat, lon], 13);
+        updateLatLng(lat, lon);
+      });
+    } else {
+      alert("Browser tidak mendukung geolocation. Menggunakan default.");
+      var lat = -7.25; // fallback
+      var lon = 112.75;
+      marker.setLatLng([lat, lon]);
+      map.setView([lat, lon], 13);
+      updateLatLng(lat, lon);
+    }
+  </script>
+</body>
+</html>

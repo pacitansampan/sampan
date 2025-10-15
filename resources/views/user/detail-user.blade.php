@@ -11,22 +11,15 @@
         <div class="row">
             <div class="d-flex justify-content-center align-items-center mb-4">
                 <div class="position-relative d-inline-block" style="width: 250px; height: 250px;">
-                    <!-- Avatar -->
-                    {{-- jika tidak ada tampilkan api avatar dari nama user --}}
                     <img id="avatar-preview"
-                        src="{{ asset(Auth::user()->avatar ? Auth::user()->avatar : 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->name)) }}"
-                        alt="Avatar"
-                        class="rounded-circle border shadow"
-                        style="width: 250px; height: 250px; object-fit: cover;">
+                        src="{{ Auth::user()->avatar ?? 'https://ui-avatars.com/api/?name=' . urlencode(Auth::user()->name) }}"
+                        class="rounded-circle border shadow" style="width: 250px; height: 250px; object-fit: cover;">
 
-        
-                    <!-- Overlay upload -->
                     <label for="avatar-upload"
                         class="position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-dark bg-opacity-50 rounded-circle opacity-0 hover-overlay">
                         <i class="bi bi-camera text-white fs-4"></i>
                     </label>
-        
-                    <!-- Hidden file input -->
+
                     <input type="file" id="avatar-upload" class="d-none" accept="image/*">
                 </div>
             </div>
@@ -57,7 +50,7 @@
                         <input type="text" class="form-control" id="alias" name="alias" placeholder="Nama panggung"
                             value="{{ auth()->user()->alias }}">
                     </div>
-                    
+
                     <div class="col-md-3">
                         <label for="alias" class="form-label">Price</label>
                         <input type="number" class="form-control" id="price" name="price" placeholder="Harga"
@@ -96,8 +89,8 @@
                     </div>
                     <div class="col-md-3">
                         <label for="youtube" class="form-label">Enter Your Youtube</label>
-                        <input type="text" class="form-control" id="youtube" name="youtube" placeholder="Channel URL"
-                            value="{{ auth()->user()->youtube }}">
+                        <input type="text" class="form-control" id="youtube" name="youtube"
+                            placeholder="Channel URL" value="{{ auth()->user()->youtube }}">
                     </div>
                     <div class="col-md-3">
                         <label for="facebook" class="form-label">Enter Your Facebook</label>
@@ -111,7 +104,7 @@
                 </div>
             </div>
         </form>
-        
+
 
 
         <!-- Spacer for bottom nav -->
@@ -122,8 +115,11 @@
 
     <script>
         document.getElementById('avatar-upload').addEventListener('change', function() {
+            let file = this.files[0];
+            if (!file) return;
+
             let formData = new FormData();
-            formData.append('avatar', this.files[0]);
+            formData.append('avatar', file);
 
             fetch("{{ route('profile.avatar') }}", {
                     method: "POST",
@@ -135,10 +131,9 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        // update preview tanpa reload
                         document.getElementById('avatar-preview').src = data.avatar;
                     } else {
-                        alert("Upload gagal!");
+                        alert(data.message || "Upload gagal!");
                     }
                 })
                 .catch(err => console.error(err));

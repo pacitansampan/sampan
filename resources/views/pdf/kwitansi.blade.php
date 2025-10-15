@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Kwitansi Pembayaran Pinjaman</title>
+    <title>Kwitansi Pembayaran Iuran</title>
     <style>
         body {
             font-family: DejaVu Sans, sans-serif;
@@ -70,36 +70,42 @@
     <!-- HEADER -->
     <div class="header">
         <img src="{{ public_path('assets/img/logo.png') }}" alt="Logo" style="max-height: 70px;">
-        <div class="title">Kwitansi Pembayaran Pinjaman</div>
-        <div class="subtitle">Bukti resmi pembayaran cicilan pinjaman</div>
+        <div class="title">Kwitansi Pembayaran Iuran</div>
+        <div class="subtitle">Bukti resmi pembayaran iuran anggota</div>
         <div class="subtitle">No. {{ $uid }}</div>
     </div>
 
     <!-- TABLE -->
     <table>
         <tr>
-            <th>Nama Peminjam</th>
+            <th>Nama Anggota</th>
             <td>{{ $user->name }}</td>
         </tr>
         <tr>
-            <th>Nomor Pinjaman</th>
-            <td>{{ $loan->id }}</td>
+            <th>Bulan / Tahun Iuran</th>
+            <td>{{ ucfirst($iuran->bulan) }} {{ $iuran->tahun }}</td>
         </tr>
         <tr>
-            <th>Cicilan Ke</th>
-            <td>{{ $installment->installment_number }} dari {{ $loan->tenor_months }}</td>
+            <th>Jumlah Iuran</th>
+            <td><b>Rp {{ number_format($iuran->jumlah, 0, ',', '.') }}</b></td>
         </tr>
         <tr>
-            <th>Jumlah Cicilan</th>
-            <td><b>Rp {{ number_format($installment->amount, 0, ',', '.') }}</b></td>
+            <th>Status Pembayaran</th>
+            <td>{{ ucfirst($iuran->status_pembayaran) }}</td>
         </tr>
         <tr>
             <th>Jatuh Tempo</th>
-            <td>{{ \Carbon\Carbon::parse($installment->due_date)->format('d-m-Y') }}</td>
+            <td>{{ \Carbon\Carbon::parse($iuran->jatuh_tempo)->format('d-m-Y') }}</td>
         </tr>
         <tr>
-            <th>Tanggal Bayar</th>
-            <td>{{ $installment->paid_date ? \Carbon\Carbon::parse($installment->paid_date)->format('d-m-Y H:i') : '-' }}</td>
+            <th>Tanggal Disetujui</th>
+            <td>
+                @if($iuran->approve_payment)
+                    {{ \Carbon\Carbon::parse($iuran->approve_payment)->format('d-m-Y H:i') }}
+                @else
+                    -
+                @endif
+            </td>
         </tr>
         <tr>
             <th>Approved By</th>
@@ -108,12 +114,12 @@
     </table>
 
     <!-- FOOTER -->
-    <div class="thanks">Terima kasih telah melakukan pembayaran pinjaman.</div>
+    <div class="thanks">Terima kasih telah melakukan pembayaran iuran tepat waktu.</div>
 
     <!-- TANDA TANGAN -->
     <table class="ttd">
         <tr>
-            <td>Peminjam</td>
+            <td>Anggota</td>
             <td>Administrator</td>
         </tr>
         <tr>

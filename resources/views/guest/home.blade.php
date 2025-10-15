@@ -48,7 +48,7 @@
         }
 
         .hero-section {
-            background: url('{{ asset('assets/img/foto.jpg') }}') center/cover no-repeat;
+            background: url('https://res.cloudinary.com/drmepd16z/image/upload/v1760556845/foto_xx1ulh.jpg') center/cover no-repeat;
             padding: 200px 0;
             position: relative;
             margin-bottom: 40px;
@@ -195,7 +195,7 @@
     <nav class="navbar navbar-expand-lg navbar-light sticky-top">
         <div class="container">
             <a class="navbar-brand" href="#">
-                <img src="{{ asset('assets/img/gitar.png') }}" alt="Logo" class="me-2" style="height: 40px;">
+                <img src="https://res.cloudinary.com/drmepd16z/image/upload/v1760556848/gitar_ufbvyy.png" alt="Logo" class="me-2" style="height: 40px;">
                 INSAN MUSIC PACITAN
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">

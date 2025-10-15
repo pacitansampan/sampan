@@ -8,9 +8,9 @@
 
     {{-- Logo --}}
     <div class="mb-3">
-        <img src="{{ asset('assets/img/gitar.png') }}" alt="Logo" class="img-fluid" style="max-height: 150px;">
+        <img src="https://res.cloudinary.com/drmepd16z/image/upload/v1760556848/gitar_ufbvyy.png" alt="Logo" class="img-fluid" style="max-height: 150px;">
         <br>
-        <img src="{{ asset('assets/img/sampan.png') }}" alt="Logo" class="img-fluid" style="max-width: 150px;">
+        <img src="https://res.cloudinary.com/drmepd16z/image/upload/v1760556845/sampan_e8juhw.png" alt="Logo" class="img-fluid" style="max-width: 150px;">
     </div>
 
 

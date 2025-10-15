@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Berita;
 use Illuminate\Http\Request;
+use Cloudinary\Cloudinary;
 
 class BeritaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
         $beritas = Berita::where('status', true)
@@ -25,9 +23,6 @@ class BeritaController extends Controller
         return view('admin.berita.index', compact('beritas'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         return view('admin.berita.create');
@@ -51,14 +46,18 @@ class BeritaController extends Controller
             'kategori',
             'author'
         ]);
+        $data['status'] = $request->has('status');
 
-        // Handle status
-        $data['status'] = $request->has('status') ? true : false;
-
+        // Upload ke Cloudinary (langsung pakai new Cloudinary)
         if ($request->hasFile('gambar')) {
-            $imageName = time() . '.' . $request->gambar->extension();
-            $request->gambar->move('/home/azuf2795/public_html/for-test.azurerobotic.my.id/images/berita', $imageName);
-            $data['gambar'] = 'images/berita/' . $imageName;
+            $cloudinary = new Cloudinary();
+
+            $uploaded = $cloudinary->uploadApi()->upload(
+                $request->file('gambar')->getRealPath(),
+                ['folder' => 'berita']
+            );
+
+            $data['gambar'] = $uploaded['secure_url'];
         }
 
         Berita::create($data);
@@ -67,12 +66,14 @@ class BeritaController extends Controller
             ->with('success', 'Berita berhasil ditambahkan.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+    public function edit($id)
+    {
+        $berita = Berita::findOrFail($id);
+        return view('admin.berita.edit', compact('berita'));
+    }
+
     public function update(Request $request, $id)
     {
-        // Cari berita berdasarkan ID
         $berita = Berita::findOrFail($id);
 
         $request->validate([
@@ -91,27 +92,25 @@ class BeritaController extends Controller
             'kategori',
             'author'
         ]);
-
-        // Handle status
-        $data['status'] = $request->has('status') ? true : false;
-
-        // Handle hapus gambar
-        if ($request->has('hapus_gambar') && $berita->gambar) {
-            if (file_exists('/home/azuf2795/public_html/for-test.azurerobotic.my.id/images/berita/' . $berita->gambar)) {
-                unlink('/home/azuf2795/public_html/for-test.azurerobotic.my.id/images/berita/' . $berita->gambar);
-            }
-            $data['gambar'] = null;
-        }
+        $data['status'] = $request->has('status');
 
         if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada
-            if ($berita->gambar && file_exists('/home/lana1783/public_html/sampan.landslide.my.id/images/berita/' . $berita->gambar)) {
-                unlink('/home/lana1783/public_html/sampan.landslide.my.id/images/berita/' . $berita->gambar);
+            $cloudinary = new Cloudinary();
+
+            // Hapus gambar lama (kalau bisa tebak public_id dari URL)
+            if ($berita->gambar) {
+                // Ambil public_id dari URL Cloudinary
+                $publicId = basename(parse_url($berita->gambar, PHP_URL_PATH), '.' . pathinfo($berita->gambar, PATHINFO_EXTENSION));
+                $cloudinary->uploadApi()->destroy('berita/' . $publicId);
             }
 
-            $imageName = time() . '.' . $request->gambar->extension();
-            $request->gambar->move('/home/lana1783/public_html/sampan.landslide.my.id/images/berita', $imageName);
-            $data['gambar'] = 'images/berita/' . $imageName;
+            // Upload gambar baru
+            $uploaded = $cloudinary->uploadApi()->upload(
+                $request->file('gambar')->getRealPath(),
+                ['folder' => 'berita']
+            );
+
+            $data['gambar'] = $uploaded['secure_url'];
         }
 
         $berita->update($data);
@@ -120,50 +119,15 @@ class BeritaController extends Controller
             ->with('success', 'Berita berhasil diperbarui.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show($slug)
-    {
-        $berita = Berita::where('slug', $slug)
-            ->where('status', true)
-            ->firstOrFail();
-
-        // Increment view count
-        $berita->incrementViews();
-
-        $berita_terkait = Berita::where('kategori', $berita->kategori)
-            ->where('id', '!=', $berita->id)
-            ->where('status', true)
-            ->orderBy('created_at', 'desc')
-            ->take(3)
-            ->get();
-
-        return view('guest.detail', compact('berita', 'berita_terkait'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    // Tambahkan method edit berikut:
-    public function edit($id)
-    {
-        $berita = Berita::findOrFail($id);
-        return view('admin.berita.edit', compact('berita'));
-    }
-
-
-
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy($id)
     {
         $berita = Berita::findOrFail($id);
+        $cloudinary = new Cloudinary();
 
-        // Hapus gambar jika ada
-        if ($berita->gambar && file_exists(public_path($berita->gambar))) {
-            unlink(public_path($berita->gambar));
+        // Hapus dari Cloudinary (tebak public_id dari URL)
+        if ($berita->gambar) {
+            $publicId = basename(parse_url($berita->gambar, PHP_URL_PATH), '.' . pathinfo($berita->gambar, PATHINFO_EXTENSION));
+            $cloudinary->uploadApi()->destroy('berita/' . $publicId);
         }
 
         $berita->delete();
@@ -172,9 +136,24 @@ class BeritaController extends Controller
             ->with('success', 'Berita berhasil dihapus.');
     }
 
-    /**
-     * Menampilkan berita berdasarkan kategori
-     */
+    public function show($slug)
+    {
+        $berita = Berita::where('slug', $slug)
+            ->where('status', true)
+            ->firstOrFail();
+
+        $berita->incrementViews();
+
+        $berita_terkait = Berita::where('kategori', $berita->kategori)
+            ->where('id', '!=', $berita->id)
+            ->where('status', true)
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('guest.detail', compact('berita', 'berita_terkait'));
+    }
+
     public function kategori($kategori)
     {
         $beritas = Berita::where('kategori', $kategori)

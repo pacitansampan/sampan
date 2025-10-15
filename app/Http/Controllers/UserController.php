@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Cloudinary\Cloudinary;
+
 
 class UserController extends Controller
 {
@@ -50,23 +52,31 @@ class UserController extends Controller
 
         $user = auth()->user();
 
-        $file = $request->file('avatar');
-        $filename = time() . '.' . $file->getClientOriginalExtension();
+        if ($request->hasFile('avatar')) {
+            // Buat instance Cloudinary
+            $cloudinary = new Cloudinary();
 
-        // path absolut ke public_html/for-test.azurerobotic.my.id/uploads
-        $destinationPath = '/home/lana1783/public_html/sampan.landslide.my.id/images/user';
-        $file->move($destinationPath, $filename);
+            // Upload file ke Cloudinary
+            $upload = $cloudinary->uploadApi()->upload(
+                $request->file('avatar')->getRealPath(),
+                ['folder' => 'user_avatar']
+            );
 
-        // simpan path relatif (biar gampang dipanggil di asset())
-        $user->avatar = 'images/user/' . $filename;
-        $user->save();
+            // Simpan URL aman ke database
+            $user->avatar = $upload['secure_url'];
+            $user->save();
+
+            return response()->json([
+                'success' => true,
+                'avatar'  => $user->avatar,
+            ]);
+        }
 
         return response()->json([
-            'success' => true,
-            'avatar'  => asset($user->avatar), // langsung URL full
+            'success' => false,
+            'message' => 'Tidak ada file yang diupload',
         ]);
     }
-
     public function ktaUser()
     {
         return view('user.user-kta');
